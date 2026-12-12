@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="VaultPulse — Personal finance and smart cashflow management" />
+    <title>VaultPulse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['Instrument Sans', 'system-ui', 'sans-serif'],
+              sans: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+            },
+            colors: {
+              ink: '#07110e',
+              panel: '#0d1a16',
+              line: '#1e3530',
+              mint: '#3ee0b0',
+              gold: '#e8c572',
+            },
+          },
+        },
+      };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+      html, body { background: #07110e; color: #e8f6f0; }
+      .glass { background: linear-gradient(180deg, rgba(18, 42, 36, 0.88), rgba(10, 22, 18, 0.92)); border: 1px solid rgba(62, 224, 176, 0.12); }
+      .glow { box-shadow: 0 0 0 1px rgba(62, 224, 176, 0.08), 0 20px 50px rgba(0, 0, 0, 0.35); }
+      input, select, textarea { background: #091512; border: 1px solid #234039; color: #e8f6f0; }
+      input:focus, select:focus, textarea:focus { outline: none; border-color: #3ee0b0; box-shadow: 0 0 0 3px rgba(62, 224, 176, 0.15); }
+      .nav-btn.active { background: rgba(62, 224, 176, 0.12); color: #3ee0b0; }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: #234039; border-radius: 999px; }
+    </style>
+  </head>
+  <body class="font-sans min-h-screen antialiased">
+    <div id="auth-view" class="min-h-screen grid lg:grid-cols-2">
+      <section class="hidden lg:flex flex-col justify-between p-12 bg-[radial-gradient(circle_at_20%_20%,rgba(62,224,176,0.18),transparent_40%),radial-gradient(circle_at_80%_80%,rgba(232,197,114,0.12),transparent_35%)]">
+        <div class="flex items-center gap-3">
+          <div class="h-11 w-11 rounded-2xl bg-mint text-ink grid place-items-center font-display font-bold">VP</div>
+          <div>
+            <p class="font-display text-xl font-semibold tracking-tight">VaultPulse</p>
+            <p class="text-xs uppercase tracking-[0.2em] text-mint/70">Smart cashflow</p>
+          </div>
+        </div>
+        <div class="max-w-lg">
+          <h1 class="font-display text-5xl font-semibold leading-tight">See every dollar. Steer every month.</h1>
+          <p class="mt-5 text-lg text-emerald-100/70">Track income, expenses, budgets, and savings goals in one private vault. Tenant-isolated accounts. No shared ledgers.</p>
+        </div>
+        <p class="text-sm text-emerald-100/50">Production-ready personal finance. Your data never crosses accounts.</p>
+      </section>
+      <section class="flex items-center justify-center p-6 sm:p-10">
+        <div class="w-full max-w-md glass glow rounded-3xl p-8">
+          <div class="lg:hidden mb-8 flex items-center gap-3">
+            <div class="h-10 w-10 rounded-2xl bg-mint text-ink grid place-items-center font-display font-bold">VP</div>
+            <p class="font-display text-lg font-semibold">VaultPulse</p>
+          </div>
+          <div class="flex rounded-full bg-ink p-1 mb-8">
+            <button id="tab-login" class="flex-1 rounded-full py-2 text-sm font-medium bg-mint text-ink" type="button">Sign in</button>
+            <button id="tab-register" class="flex-1 rounded-full py-2 text-sm font-medium text-emerald-100/70" type="button">Create account</button>
+          </div>
+          <form id="login-form" class="space-y-4">
+            <label class="block text-sm">Email
+              <input name="email" type="email" required maxlength="150" autocomplete="email" class="mt-1 w-full rounded-xl px-4 py-3" />
+            </label>
+            <label class="block text-sm">Password
+              <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password" class="mt-1 w-full rounded-xl px-4 py-3" />
+            </label>
+            <button class="w-full rounded-xl bg-mint text-ink font-semibold py-3 hover:brightness-110 transition" type="submit">Enter vault</button>
+          </form>
+          <form id="register-form" class="space-y-4 hidden">
+            <label class="block text-sm">Full name
+              <input name="full_name" type="text" required maxlength="100" autocomplete="name" class="mt-1 w-full rounded-xl px-4 py-3" />
+            </label>
+            <label class="block text-sm">Email
+              <input name="email" type="email" required maxlength="150" autocomplete="email" class="mt-1 w-full rounded-xl px-4 py-3" />
+            </label>
+            <label class="block text-sm">Password (min 8 characters)
+              <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" class="mt-1 w-full rounded-xl px-4 py-3" />
+            </label>
+            <button class="w-full rounded-xl bg-gold text-ink font-semibold py-3 hover:brightness-110 transition" type="submit">Create vault</button>
+          </form>
+          <p id="auth-error" class="mt-4 text-sm text-rose-300 hidden"></p>
+        </div>
+      </section>
+    </div>
+
+    <div id="app-view" class="hidden min-h-screen">
+      <aside class="lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 border-b lg:border-b-0 lg:border-r border-line bg-panel/90 backdrop-blur">
+        <div class="flex items-center justify-between lg:block p-5">
+          <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-2xl bg-mint text-ink grid place-items-center font-display font-bold">VP</div>
+            <div>
+              <p class="font-display font-semibold">VaultPulse</p>
+              <p id="user-name" class="text-xs text-emerald-100/60 truncate max-w-[10rem]"></p>
+            </div>
+          </div>
+          <button id="logout-btn" class="lg:mt-8 text-sm text-emerald-100/70 hover:text-mint" type="button">Sign out</button>
+        </div>
+        <nav class="flex lg:flex-col gap-1 px-3 pb-4 overflow-x-auto">
+          <button data-view="dashboard" class="nav-btn active whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm" type="button">Dashboard</button>
+          <button data-view="transactions" class="nav-btn whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm text-emerald-100/70" type="button">Transactions</button>
+          <button data-view="budgets" class="nav-btn whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm text-emerald-100/70" type="button">Budgets</button>
+          <button data-view="goals" class="nav-btn whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm text-emerald-100/70" type="button">Savings goals</button>
+        </nav>
+      </aside>
+
+      <main class="lg:ml-64 p-4 sm:p-8 space-y-6">
+        <p id="app-error" class="hidden rounded-xl bg-rose-500/10 border border-rose-400/30 text-rose-200 px-4 py-3 text-sm"></p>
+
+        <section id="view-dashboard" class="space-y-6">
+          <header>
+            <h2 class="font-display text-3xl font-semibold">Cashflow pulse</h2>
+            <p class="text-emerald-100/60">This month versus your longer runway.</p>
+          </header>
+          <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <article class="glass rounded-2xl p-5"><p class="text-xs uppercase tracking-widest text-mint/80">Month income</p><p id="kpi-income" class="mt-2 text-2xl font-semibold">—</p></article>
+            <article class="glass rounded-2xl p-5"><p class="text-xs uppercase tracking-widest text-rose-300/80">Month expenses</p><p id="kpi-expense" class="mt-2 text-2xl font-semibold">—</p></article>
+            <article class="glass rounded-2xl p-5"><p class="text-xs uppercase tracking-widest text-gold/80">Month net</p><p id="kpi-net" class="mt-2 text-2xl font-semibold">—</p></article>
+            <article class="glass rounded-2xl p-5"><p class="text-xs uppercase tracking-widest text-emerald-100/70">Lifetime net</p><p id="kpi-lifetime" class="mt-2 text-2xl font-semibold">—</p></article>
+          </div>
+          <div class="grid xl:grid-cols-3 gap-4">
+            <article class="glass rounded-2xl p-5 xl:col-span-2">
+              <h3 class="font-medium mb-4">Six-month cashflow</h3>
+              <canvas id="cashflow-chart" height="120"></canvas>
+            </article>
+            <article class="glass rounded-2xl p-5">
+              <h3 class="font-medium mb-4">This month’s spend</h3>
+              <canvas id="breakdown-chart" height="220"></canvas>
+            </article>
+          </div>
+          <div class="grid lg:grid-cols-2 gap-4">
+            <article class="glass rounded-2xl p-5">
+              <h3 class="font-medium mb-4">Budget health</h3>
+              <div id="dash-budgets" class="space-y-3 text-sm"></div>
+            </article>
+            <article class="glass rounded-2xl p-5">
+              <h3 class="font-medium mb-4">Recent activity</h3>
+              <div id="dash-recent" class="space-y-2 text-sm"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="view-transactions" class="hidden space-y-6">
+          <header class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="font-display text-3xl font-semibold">Transactions</h2>
+              <p class="text-emerald-100/60">Income and expenses stay on your ledger only.</p>
+            </div>
+          </header>
+          <form id="tx-form" class="glass rounded-2xl p-5 grid sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <input type="hidden" name="id" />
+            <label class="text-sm lg:col-span-2">Title<input name="title" required maxlength="150" class="mt-1 w-full rounded-xl px-3 py-2" /></label>
+            <label class="text-sm">Amount<input name="amount" type="number" min="0.01" step="0.01" required class="mt-1 w-full rounded-xl px-3 py-2" /></label>
+            <label class="text-sm">Type
+              <select name="type" class="mt-1 w-full rounded-xl px-3 py-2">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </label>
+            <label class="text-sm">Category<select name="category" class="mt-1 w-full rounded-xl px-3 py-2"></select></label>
+            <label class="text-sm">Date<input name="transaction_date" type="date" required class="mt-1 w-full rounded-xl px-3 py-2" /></label>
+            <div class="sm:col-span-2 lg:col-span-6 flex gap-2">
+              <button class="rounded-xl bg-mint text-ink font-semibold px-5 py-2" type="submit">Save transaction</button>
+              <button id="tx-reset" class="rounded-xl border border-line px-4 py-2 text-sm" type="button">Clear</button>
+            </div>
+          </form>
+          <div class="flex flex-wrap gap-3">
+            <select id="tx-filter-type" class="rounded-xl px-3 py-2 text-sm">
+              <option value="">All types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+            <button id="tx-refresh" class="rounded-xl border border-line px-4 py-2 text-sm" type="button">Refresh</button>
+          </div>
+          <div class="overflow-x-auto glass rounded-2xl">
+            <table class="w-full text-sm">
+              <thead class="text-left text-emerald-100/50">
+                <tr><th class="p-4">Date</th><th>Title</th><th>Category</th><th>Type</th><th class="text-right">Amount</th><th></th></tr>
+              </thead>
+              <tbody id="tx-table"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="view-budgets" class="hidden space-y-6">
+          <header>
+            <h2 class="font-display text-3xl font-semibold">Monthly budgets</h2>
+            <p class="text-emerald-100/60">One limit per expense category. Spend is calculated from this month’s ledger.</p>
+          </header>
+          <form id="budget-form" class="glass rounded-2xl p-5 grid sm:grid-cols-3 gap-3">
+            <label class="text-sm">Category<select name="category" class="mt-1 w-full rounded-xl px-3 py-2"></select></label>
+            <label class="text-sm">Monthly limit<input name="monthly_limit" type="number" min="0.01" step="0.01" required class="mt-1 w-full rounded-xl px-3 py-2" /></label>
+            <div class="flex items-end"><button class="rounded-xl bg-mint text-ink font-semibold px-5 py-2 w-full" type="submit">Set budget</button></div>
+          </form>
+          <div id="budget-list" class="grid md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <section id="view-goals" class="hidden space-y-6">
+          <header>
+            <h2 class="font-display text-3xl font-semibold">Savings goals</h2>
+            <p class="text-emerald-100/60">Name the target, then contribute as cash lands.</p>
+          </header>
+          <form id="goal-form" class="glass rounded-2xl p-5 grid sm:grid-cols-3 gap-3">
+            <label class="text-sm">Goal name<input name="goal_name" required maxlength="100" class="mt-1 w-full rounded-xl px-3 py-2" /></label>
+            <label class="text-sm">Target<input name="target_amount" type="number" min="0.01" step="0.01" required class="mt-1 w-full rounded-xl px-3 py-2" /></label>
+            <div class="flex items-end"><button class="rounded-xl bg-gold text-ink font-semibold px-5 py-2 w-full" type="submit">Create goal</button></div>
+          </form>
+          <div id="goal-list" class="grid md:grid-cols-2 gap-4"></div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const TOKEN_KEY = 'vaultpulse_token';
+      const state = {
+        categories: { income: [], expense: [] },
+        cashflowChart: null,
+        breakdownChart: null,
+        transactions: {},
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function money(n) {
+        return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(Number(n) || 0);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function token() {
+        return localStorage.getItem(TOKEN_KEY);
+      }
+
+      function setToken(value) {
+        if (value) localStorage.setItem(TOKEN_KEY, value);
+        else localStorage.removeItem(TOKEN_KEY);
+      }
+
+      function showError(id, msg) {
+        const el = $(id);
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      async function api(path, options = {}) {
+        const headers = { ...(options.headers || {}) };
+        if (options.body && !(options.body instanceof FormData)) {
+          headers['Content-Type'] = 'application/json';
+        }
+        const t = token();
+        if (t) headers.Authorization = `Bearer ${t}`;
+        const res = await fetch(path, { ...options, headers });
+        if (res.status === 204) return null;
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/register') {
+          setToken(null);
+          renderAuth();
+          throw new Error(data.error || 'Session expired');
+        }
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        return data;
+      }
+
+      function fillSelect(select, items) {
+        select.innerHTML = items.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      }
+
+      function syncTxCategories() {
+        const form = $('tx-form');
+        const type = form.type.value;
+        fillSelect(form.category, state.categories[type] || []);
+      }
+
+      function renderAuth() {
+        $('auth-view').classList.remove('hidden');
+        $('app-view').classList.add('hidden');
+      }
+
+      function renderApp(user) {
+        $('auth-view').classList.add('hidden');
+        $('app-view').classList.remove('hidden');
+        $('user-name').textContent = user.full_name;
+      }
+
+      function switchView(name) {
+        ['dashboard', 'transactions', 'budgets', 'goals'].forEach((v) => {
+          $(`view-${v}`).classList.toggle('hidden', v !== name);
+        });
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.view === name);
+          btn.classList.toggle('text-emerald-100/70', btn.dataset.view !== name);
+        });
+        if (name === 'dashboard') loadDashboard();
+        if (name === 'transactions') loadTransactions();
+        if (name === 'budgets') loadBudgets();
+        if (name === 'goals') loadGoals();
+      }
+
+      async function loadDashboard() {
+        showError('app-error');
+        try {
+          const data = await api('/api/dashboard');
+          $('kpi-income').textContent = money(data.summary.month_income);
+          $('kpi-expense').textContent = money(data.summary.month_expense);
+          $('kpi-net').textContent = money(data.summary.month_net);
+          $('kpi-lifetime').textContent = money(data.summary.net_worth_proxy);
+
+          const labels = data.cashflow.map((r) => r.month);
+          const income = data.cashflow.map((r) => r.income);
+          const expense = data.cashflow.map((r) => r.expense);
+          if (state.cashflowChart) state.cashflowChart.destroy();
+          state.cashflowChart = new Chart($('cashflow-chart'), {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Income', data: income, backgroundColor: '#3ee0b0' },
+                { label: 'Expense', data: expense, backgroundColor: '#fb7185' },
+              ],
+            },
+            options: {
+              responsive: true,
+              plugins: { legend: { labels: { color: '#cde8de' } } },
+              scales: {
+                x: { ticks: { color: '#9fb8af' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                y: { ticks: { color: '#9fb8af' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+              },
+            },
+          });
+
+          if (state.breakdownChart) state.breakdownChart.destroy();
+          const bd = data.expense_breakdown;
+          state.breakdownChart = new Chart($('breakdown-chart'), {
+            type: 'doughnut',
+            data: {
+              labels: bd.length ? bd.map((r) => r.category) : ['No spend yet'],
+              datasets: [{
+                data: bd.length ? bd.map((r) => r.total) : [1],
+                backgroundColor: ['#3ee0b0', '#e8c572', '#67e8f9', '#fb7185', '#a78bfa', '#34d399', '#fbbf24', '#38bdf8', '#f472b6', '#4ade80', '#94a3b8'],
+              }],
+            },
+            options: { plugins: { legend: { labels: { color: '#cde8de', boxWidth: 12 } } } },
+          });
+
+          $('dash-budgets').innerHTML = data.budgets.length
+            ? data.budgets.map((b) => {
+                const pct = Math.min(100, (b.spent / b.monthly_limit) * 100);
+                const over = b.spent > b.monthly_limit;
+                return `<div>
+                  <div class="flex justify-between mb-1"><span>${escapeHtml(b.category)}</span><span class="${over ? 'text-rose-300' : ''}">${money(b.spent)} / ${money(b.monthly_limit)}</span></div>
+                  <div class="h-2 rounded-full bg-ink overflow-hidden"><div class="h-full ${over ? 'bg-rose-400' : 'bg-mint'}" style="width:${pct}%"></div></div>
+                </div>`;
+              }).join('')
+            : '<p class="text-emerald-100/50">No budgets yet.</p>';
+
+          $('dash-recent').innerHTML = data.recent_transactions.length
+            ? data.recent_transactions.map((t) => `<div class="flex justify-between gap-3 border-b border-line/60 py-2">
+                <div><p>${escapeHtml(t.title)}</p><p class="text-xs text-emerald-100/50">${escapeHtml(t.category)} · ${t.transaction_date?.slice(0, 10)}</p></div>
+                <p class="${t.type === 'income' ? 'text-mint' : 'text-rose-300'}">${t.type === 'income' ? '+' : '−'}${money(t.amount)}</p>
+              </div>`).join('')
+            : '<p class="text-emerald-100/50">No transactions yet.</p>';
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      }
+
+      async function loadTransactions() {
+        showError('app-error');
+        try {
+          const type = $('tx-filter-type').value;
+          const qs = type ? `?type=${encodeURIComponent(type)}` : '';
+          const data = await api(`/api/transactions${qs}`);
+          state.transactions = {};
+          data.transactions.forEach((t) => { state.transactions[t.id] = t; });
+          $('tx-table').innerHTML = data.transactions.map((t) => `<tr class="border-t border-line/70">
+            <td class="p-4 whitespace-nowrap">${escapeHtml(String(t.transaction_date).slice(0, 10))}</td>
+            <td>${escapeHtml(t.title)}</td>
+            <td>${escapeHtml(t.category)}</td>
+            <td class="capitalize">${escapeHtml(t.type)}</td>
+            <td class="text-right ${t.type === 'income' ? 'text-mint' : 'text-rose-300'}">${money(t.amount)}</td>
+            <td class="text-right p-4 whitespace-nowrap">
+              <button class="text-mint text-xs" data-edit="${t.id}">Edit</button>
+              <button class="text-rose-300 text-xs ml-2" data-del="${t.id}">Delete</button>
+            </td>
+          </tr>`).join('') || '<tr><td class="p-4 text-emerald-100/50" colspan="6">No transactions yet.</td></tr>';
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      }
+
+      async function loadBudgets() {
+        showError('app-error');
+        try {
+          const data = await api('/api/budgets');
+          $('budget-list').innerHTML = data.budgets.length
+            ? data.budgets.map((b) => {
+                const pct = Math.min(100, (b.spent / b.monthly_limit) * 100);
+                const over = b.spent > b.monthly_limit;
+                return `<article class="glass rounded-2xl p-5">
+                  <div class="flex justify-between items-start gap-3">
+                    <div><h3 class="font-medium">${escapeHtml(b.category)}</h3><p class="text-sm text-emerald-100/60">${money(b.spent)} of ${money(b.monthly_limit)}</p></div>
+                    <button class="text-rose-300 text-xs" data-budget-del="${b.id}">Remove</button>
+                  </div>
+                  <div class="h-2 mt-4 rounded-full bg-ink overflow-hidden"><div class="h-full ${over ? 'bg-rose-400' : 'bg-mint'}" style="width:${pct}%"></div></div>
+                  <form class="mt-4 flex gap-2" data-budget-update="${b.id}">
+                    <input type="number" min="0.01" step="0.01" name="monthly_limit" value="${b.monthly_limit}" class="flex-1 rounded-xl px-3 py-2 text-sm" />
+                    <button class="rounded-xl border border-line px-3 text-sm" type="submit">Update</button>
+                  </form>
+                </article>`;
+              }).join('')
+            : '<p class="text-emerald-100/50">Set your first category budget.</p>';
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      }
+
+      async function loadGoals() {
+        showError('app-error');
+        try {
+          const data = await api('/api/goals');
+          $('goal-list').innerHTML = data.goals.length
+            ? data.goals.map((g) => {
+                const pct = g.target_amount > 0 ? Math.min(100, (g.saved_amount / g.target_amount) * 100) : 0;
+                return `<article class="glass rounded-2xl p-5">
+                  <div class="flex justify-between items-start gap-3">
+                    <div><h3 class="font-medium">${escapeHtml(g.goal_name)}</h3><p class="text-sm text-emerald-100/60">${money(g.saved_amount)} of ${money(g.target_amount)}</p></div>
+                    <button class="text-rose-300 text-xs" data-goal-del="${g.id}">Remove</button>
+                  </div>
+                  <div class="h-2 mt-4 rounded-full bg-ink overflow-hidden"><div class="h-full bg-gold" style="width:${pct}%"></div></div>
+                  <form class="mt-4 flex gap-2" data-goal-contribute="${g.id}">
+                    <input type="number" min="0.01" step="0.01" name="amount" placeholder="Contribute" required class="flex-1 rounded-xl px-3 py-2 text-sm" />
+                    <button class="rounded-xl bg-gold/90 text-ink px-3 text-sm font-semibold" type="submit">Add</button>
+                  </form>
+                </article>`;
+              }).join('')
+            : '<p class="text-emerald-100/50">Create a savings target to get started.</p>';
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      }
+
+      $('tab-login').addEventListener('click', () => {
+        $('login-form').classList.remove('hidden');
+        $('register-form').classList.add('hidden');
+        $('tab-login').className = 'flex-1 rounded-full py-2 text-sm font-medium bg-mint text-ink';
+        $('tab-register').className = 'flex-1 rounded-full py-2 text-sm font-medium text-emerald-100/70';
+      });
+      $('tab-register').addEventListener('click', () => {
+        $('register-form').classList.remove('hidden');
+        $('login-form').classList.add('hidden');
+        $('tab-register').className = 'flex-1 rounded-full py-2 text-sm font-medium bg-gold text-ink';
+        $('tab-login').className = 'flex-1 rounded-full py-2 text-sm font-medium text-emerald-100/70';
+      });
+
+      $('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showError('auth-error');
+        const fd = new FormData(e.target);
+        try {
+          const data = await api('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email: fd.get('email'), password: fd.get('password') }),
+          });
+          setToken(data.token);
+          renderApp(data.user);
+          switchView('dashboard');
+        } catch (err) {
+          showError('auth-error', err.message);
+        }
+      });
+
+      $('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showError('auth-error');
+        const fd = new FormData(e.target);
+        try {
+          const data = await api('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({
+              full_name: fd.get('full_name'),
+              email: fd.get('email'),
+              password: fd.get('password'),
+            }),
+          });
+          setToken(data.token);
+          renderApp(data.user);
+          switchView('dashboard');
+        } catch (err) {
+          showError('auth-error', err.message);
+        }
+      });
+
+      $('logout-btn').addEventListener('click', () => {
+        setToken(null);
+        renderAuth();
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      $('tx-form').type.addEventListener('change', syncTxCategories);
+      $('tx-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const payload = {
+          title: form.title.value,
+          amount: Number(form.amount.value),
+          type: form.type.value,
+          category: form.category.value,
+          transaction_date: form.transaction_date.value,
+        };
+        try {
+          if (form.id.value) {
+            await api(`/api/transactions/${form.id.value}`, { method: 'PUT', body: JSON.stringify(payload) });
+          } else {
+            await api('/api/transactions', { method: 'POST', body: JSON.stringify(payload) });
+          }
+          form.reset();
+          form.transaction_date.value = new Date().toISOString().slice(0, 10);
+          syncTxCategories();
+          await loadTransactions();
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      });
+      $('tx-reset').addEventListener('click', () => {
+        $('tx-form').reset();
+        $('tx-form').id.value = '';
+        $('tx-form').transaction_date.value = new Date().toISOString().slice(0, 10);
+        syncTxCategories();
+      });
+      $('tx-filter-type').addEventListener('change', loadTransactions);
+      $('tx-refresh').addEventListener('click', loadTransactions);
+
+      $('tx-table').addEventListener('click', async (e) => {
+        const edit = e.target.closest('[data-edit]');
+        const del = e.target.closest('[data-del]');
+        if (edit) {
+          const t = state.transactions[edit.getAttribute('data-edit')];
+          if (!t) return;
+          const form = $('tx-form');
+          form.id.value = t.id;
+          form.title.value = t.title;
+          form.amount.value = t.amount;
+          form.type.value = t.type;
+          syncTxCategories();
+          form.category.value = t.category;
+          form.transaction_date.value = String(t.transaction_date).slice(0, 10);
+        }
+        if (del && confirm('Delete this transaction?')) {
+          try {
+            await api(`/api/transactions/${del.getAttribute('data-del')}`, { method: 'DELETE' });
+            await loadTransactions();
+          } catch (err) {
+            showError('app-error', err.message);
+          }
+        }
+      });
+
+      $('budget-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+          await api('/api/budgets', {
+            method: 'POST',
+            body: JSON.stringify({ category: fd.get('category'), monthly_limit: Number(fd.get('monthly_limit')) }),
+          });
+          e.target.reset();
+          fillSelect(e.target.category, state.categories.expense);
+          await loadBudgets();
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      });
+
+      $('budget-list').addEventListener('submit', async (e) => {
+        const form = e.target.closest('[data-budget-update]');
+        if (!form) return;
+        e.preventDefault();
+        try {
+          await api(`/api/budgets/${form.getAttribute('data-budget-update')}`, {
+            method: 'PUT',
+            body: JSON.stringify({ monthly_limit: Number(form.monthly_limit.value) }),
+          });
+          await loadBudgets();
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      });
+      $('budget-list').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-budget-del]');
+        if (!btn || !confirm('Remove this budget?')) return;
+        try {
+          await api(`/api/budgets/${btn.getAttribute('data-budget-del')}`, { method: 'DELETE' });
+          await loadBudgets();
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      });
+
+      $('goal-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+          await api('/api/goals', {
+            method: 'POST',
+            body: JSON.stringify({ goal_name: fd.get('goal_name'), target_amount: Number(fd.get('target_amount')) }),
+          });
+          e.target.reset();
+          await loadGoals();
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      });
+      $('goal-list').addEventListener('submit', async (e) => {
+        const form = e.target.closest('[data-goal-contribute]');
+        if (!form) return;
+        e.preventDefault();
+        try {
+          await api(`/api/goals/${form.getAttribute('data-goal-contribute')}/contribute`, {
+            method: 'POST',
+            body: JSON.stringify({ amount: Number(form.amount.value) }),
+          });
+          await loadGoals();
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      });
+      $('goal-list').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-goal-del]');
+        if (!btn || !confirm('Remove this goal?')) return;
+        try {
+          await api(`/api/goals/${btn.getAttribute('data-goal-del')}`, { method: 'DELETE' });
+          await loadGoals();
+        } catch (err) {
+          showError('app-error', err.message);
+        }
+      });
+
+      async function boot() {
+        $('tx-form').transaction_date.value = new Date().toISOString().slice(0, 10);
+        try {
+          const meta = await fetch('/api/meta/categories').then((r) => r.json());
+          state.categories = meta;
+          syncTxCategories();
+          fillSelect($('budget-form').category, meta.expense);
+        } catch {
+          /* categories load after login as well */
+        }
+        if (!token()) {
+          renderAuth();
+          return;
+        }
+        try {
+          const data = await api('/api/auth/me');
+          renderApp(data.user);
+          switchView('dashboard');
+        } catch {
+          setToken(null);
+          renderAuth();
+        }
+      }
+
+      boot();
+    </script>
+  </body>
+</html>
