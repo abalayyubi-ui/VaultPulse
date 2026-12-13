@@ -2,6 +2,7 @@
 
 require('dotenv').config();
 
+const crypto = require('crypto');
 const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
@@ -9,6 +10,7 @@ const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer');
 const { Pool } = require('pg');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -17,6 +19,15 @@ const IS_PROD = NODE_ENV === 'production';
 const JWT_SECRET = process.env.JWT_SECRET || 'vaultpulse-dev-secret-key-change-in-production';
 const BCRYPT_ROUNDS = 10;
 const JWT_EXPIRES_IN = '24h';
+const SMTP_HOST = process.env.SMTP_HOST || '';
+const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;
+const SMTP_SECURE = process.env.SMTP_SECURE === 'true' || SMTP_PORT === 465;
+const SMTP_USER = process.env.SMTP_USER || '';
+const SMTP_PASSWORD = process.env.SMTP_PASSWORD || '';
+const MAIL_FROM = process.env.MAIL_FROM || SMTP_USER;
+const APP_PUBLIC_URL = (process.env.APP_PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TTL_MS = 60 * 60 * 1000;
 
 const INCOME_CATEGORIES = Object.freeze([
   'Salary',
